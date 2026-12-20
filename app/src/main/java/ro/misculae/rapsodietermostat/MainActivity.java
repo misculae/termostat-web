@@ -392,11 +392,6 @@ public class MainActivity extends Activity {
             mqtt.connect(options, null, new IMqttActionListener() {
                 @Override public void onSuccess(org.eclipse.paho.client.mqttv3.IMqttToken token) {
                     connecting = false;
-                    runOnUiThread(() -> {
-                        setStatus("Conectată · date live", true);
-                        subscribeTopics();
-                        if (pending != null) publishSettings();
-                    });
                 }
 
                 @Override public void onFailure(org.eclipse.paho.client.mqttv3.IMqttToken token, Throwable error) {
