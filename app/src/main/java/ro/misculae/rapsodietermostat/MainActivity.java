@@ -46,10 +46,10 @@ public class MainActivity extends Activity {
 
     private MqttAsyncClient mqtt;
     private TextView temperature, humidity, relay, modeValue, sensorValue, connection, flame;
-    private TextView dayValue, nightValue, manualValue;
+    private TextView dayValue, nightValue, manualValue, hysteresisValue;
     private Button autoButton, manualButton;
     private String mode = "auto";
-    private double day = 23.0, night = 25.0, manual = 22.0;
+    private double day = 23.0, night = 25.0, manual = 22.0, hysteresis = 0.5;
     private JSONObject pending;
     private boolean dirty = false;
     private boolean connecting = false;
@@ -150,6 +150,11 @@ public class MainActivity extends Activity {
         addStepper(manualRow, "manual");
         manualPanel.addView(manualRow);
 
+        LinearLayout hysteresisRow = settingRow("HISTEREZIS");
+        hysteresisValue = (TextView) hysteresisRow.getTag();
+        addHysteresisStepper(hysteresisRow);
+        controlCard.addView(hysteresisRow, params(0, -2, 0, 10, 0, 0));
+
         Button send = button("TRIMITE SETĂRILE LA ESP32", ORANGE);
         send.setTextColor(BG);
         send.setOnClickListener(v -> publishSettings());
@@ -222,7 +227,7 @@ public class MainActivity extends Activity {
         plus.setOnClickListener(v -> changeTemp(key, 0.5));
     }
 
-    private void changeTemp(String key, double delta) {
+    private void addHysteresisStepper(LinearLayout row) {\n        LinearLayout line = (LinearLayout) row.getChildAt(1);\n        Button minus = button("−", MUTED);\n        Button plus = button("+", ORANGE);\n        minus.setTextSize(22);\n        plus.setTextSize(22);\n        line.addView(minus, params(dp(48), dp(42), 0, 0, 0, 0));\n        line.addView(plus, params(dp(48), dp(42), 8, 0, 0, 0));\n        minus.setOnClickListener(v -> changeHysteresis(-0.1));\n        plus.setOnClickListener(v -> changeHysteresis(0.1));\n    }\n\n    private void changeHysteresis(double delta) {\n        hysteresis = Math.max(0.1, Math.min(2.0, Math.round((hysteresis + delta) * 10.0) / 10.0));\n        dirty = true;\n        saveSettings();\n        refreshControls();\n    }\n\n    private void changeTemp(String key, double delta) {
         double value = getValue(key) + delta;
         value = Math.max(5.0, Math.min(30.0, value));
         setValue(key, Math.round(value * 10.0) / 10.0);
@@ -246,7 +251,7 @@ public class MainActivity extends Activity {
     private void refreshControls() {
         dayValue.setText(String.format(Locale.getDefault(), "%.1f °C", day));
         nightValue.setText(String.format(Locale.getDefault(), "%.1f °C", night));
-        manualValue.setText(String.format(Locale.getDefault(), "%.1f °C", manual));
+        manualValue.setText(String.format(Locale.getDefault(), "%.1f °C", manual));\n        hysteresisValue.setText(String.format(Locale.getDefault(), "%.1f °C", hysteresis));
         autoButton.setBackground(round(mode.equals("auto") ? ORANGE : BG));
         manualButton.setBackground(round(mode.equals("manual") ? ORANGE : BG));
         autoButton.setTextColor(mode.equals("auto") ? BG : WHITE);
@@ -302,7 +307,7 @@ public class MainActivity extends Activity {
         mode = p.getString("mod", "auto");
         day = Double.longBitsToDouble(p.getLong("zi", Double.doubleToLongBits(23.0)));
         night = Double.longBitsToDouble(p.getLong("noapte", Double.doubleToLongBits(25.0)));
-        manual = Double.longBitsToDouble(p.getLong("manual", Double.doubleToLongBits(22.0)));
+        manual = Double.longBitsToDouble(p.getLong("manual", Double.doubleToLongBits(22.0)));\n        hysteresis = Double.longBitsToDouble(p.getLong("histerezis", Double.doubleToLongBits(0.5)));
     }
 
     private void saveSettings() {
@@ -310,7 +315,7 @@ public class MainActivity extends Activity {
                 .putString("mod", mode)
                 .putLong("zi", Double.doubleToLongBits(day))
                 .putLong("noapte", Double.doubleToLongBits(night))
-                .putLong("manual", Double.doubleToLongBits(manual))
+                .putLong("manual", Double.doubleToLongBits(manual))\n                .putLong("histerezis", Double.doubleToLongBits(hysteresis))
                 .apply();
     }
 
@@ -320,7 +325,7 @@ public class MainActivity extends Activity {
             data.put("mod", mode);
             data.put("zi", day);
             data.put("noapte", night);
-            data.put("manual", manual);
+            data.put("manual", manual);\n            data.put("histerezis", hysteresis);
         } catch (Exception ignored) {}
         return data;
     }
@@ -480,7 +485,7 @@ public class MainActivity extends Activity {
         String receivedMode = received.optString("mod", "").toLowerCase(Locale.ROOT);
         if (!receivedMode.equals(expected.optString("mod", ""))) return false;
 
-        String[] keys = {"zi", "noapte", "manual"};
+        String[] keys = {"zi", "noapte", "manual", "histerezis"};
         for (String key : keys) {
             if (!received.has(key)) return false;
             if (Math.abs(received.optDouble(key, -999) - expected.optDouble(key, -998)) >= 0.05) {
