@@ -227,7 +227,26 @@ public class MainActivity extends Activity {
         plus.setOnClickListener(v -> changeTemp(key, 0.5));
     }
 
-    private void addHysteresisStepper(LinearLayout row) {\n        LinearLayout line = (LinearLayout) row.getChildAt(1);\n        Button minus = button("−", MUTED);\n        Button plus = button("+", ORANGE);\n        minus.setTextSize(22);\n        plus.setTextSize(22);\n        line.addView(minus, params(dp(48), dp(42), 0, 0, 0, 0));\n        line.addView(plus, params(dp(48), dp(42), 8, 0, 0, 0));\n        minus.setOnClickListener(v -> changeHysteresis(-0.1));\n        plus.setOnClickListener(v -> changeHysteresis(0.1));\n    }\n\n    private void changeHysteresis(double delta) {\n        hysteresis = Math.max(0.1, Math.min(2.0, Math.round((hysteresis + delta) * 10.0) / 10.0));\n        dirty = true;\n        saveSettings();\n        refreshControls();\n    }\n\n    private void changeTemp(String key, double delta) {
+    private void addHysteresisStepper(LinearLayout row) {
+        LinearLayout line = (LinearLayout) row.getChildAt(1);
+        Button minus = button("−", MUTED);
+        Button plus = button("+", ORANGE);
+        minus.setTextSize(22);
+        plus.setTextSize(22);
+        line.addView(minus, params(dp(48), dp(42), 0, 0, 0, 0));
+        line.addView(plus, params(dp(48), dp(42), 8, 0, 0, 0));
+        minus.setOnClickListener(v -> changeHysteresis(-0.1));
+        plus.setOnClickListener(v -> changeHysteresis(0.1));
+    }
+
+    private void changeHysteresis(double delta) {
+        hysteresis = Math.max(0.1, Math.min(2.0, Math.round((hysteresis + delta) * 10.0) / 10.0));
+        dirty = true;
+        saveSettings();
+        refreshControls();
+    }
+
+    private void changeTemp(String key, double delta) {
         double value = getValue(key) + delta;
         value = Math.max(5.0, Math.min(30.0, value));
         setValue(key, Math.round(value * 10.0) / 10.0);
@@ -251,7 +270,8 @@ public class MainActivity extends Activity {
     private void refreshControls() {
         dayValue.setText(String.format(Locale.getDefault(), "%.1f °C", day));
         nightValue.setText(String.format(Locale.getDefault(), "%.1f °C", night));
-        manualValue.setText(String.format(Locale.getDefault(), "%.1f °C", manual));\n        hysteresisValue.setText(String.format(Locale.getDefault(), "%.1f °C", hysteresis));
+        manualValue.setText(String.format(Locale.getDefault(), "%.1f °C", manual));
+        hysteresisValue.setText(String.format(Locale.getDefault(), "%.1f °C", hysteresis));
         autoButton.setBackground(round(mode.equals("auto") ? ORANGE : BG));
         manualButton.setBackground(round(mode.equals("manual") ? ORANGE : BG));
         autoButton.setTextColor(mode.equals("auto") ? BG : WHITE);
@@ -307,7 +327,8 @@ public class MainActivity extends Activity {
         mode = p.getString("mod", "auto");
         day = Double.longBitsToDouble(p.getLong("zi", Double.doubleToLongBits(23.0)));
         night = Double.longBitsToDouble(p.getLong("noapte", Double.doubleToLongBits(25.0)));
-        manual = Double.longBitsToDouble(p.getLong("manual", Double.doubleToLongBits(22.0)));\n        hysteresis = Double.longBitsToDouble(p.getLong("histerezis", Double.doubleToLongBits(0.5)));
+        manual = Double.longBitsToDouble(p.getLong("manual", Double.doubleToLongBits(22.0)));
+        hysteresis = Double.longBitsToDouble(p.getLong("histerezis", Double.doubleToLongBits(0.5)));
     }
 
     private void saveSettings() {
@@ -315,7 +336,8 @@ public class MainActivity extends Activity {
                 .putString("mod", mode)
                 .putLong("zi", Double.doubleToLongBits(day))
                 .putLong("noapte", Double.doubleToLongBits(night))
-                .putLong("manual", Double.doubleToLongBits(manual))\n                .putLong("histerezis", Double.doubleToLongBits(hysteresis))
+                .putLong("manual", Double.doubleToLongBits(manual))
+                .putLong("histerezis", Double.doubleToLongBits(hysteresis))
                 .apply();
     }
 
@@ -325,7 +347,8 @@ public class MainActivity extends Activity {
             data.put("mod", mode);
             data.put("zi", day);
             data.put("noapte", night);
-            data.put("manual", manual);\n            data.put("histerezis", hysteresis);
+            data.put("manual", manual);
+            data.put("histerezis", hysteresis);
         } catch (Exception ignored) {}
         return data;
     }
